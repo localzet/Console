@@ -56,7 +56,7 @@ abstract class Command extends \Symfony\Component\Console\Command\Command
      * @param mixed|null $default
      * @return mixed
      */
-    public function config(string $key = null, mixed $default = null): mixed
+    public function config(?string $key = null, mixed $default = null): mixed
     {
         if ($key === null) {
             return $this->config;

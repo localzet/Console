@@ -72,6 +72,20 @@ final class TestIlluminateCommand extends IlluminateCommand
     }
 }
 
+$deprecationHandler = static function (int $severity, string $message, string $file, int $line): bool {
+    if ($severity === E_DEPRECATED) {
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    }
+
+    return false;
+};
+set_error_handler($deprecationHandler);
+try {
+    check(class_exists(Command::class), 'Command loads without PHP deprecation errors');
+} finally {
+    restore_error_handler();
+}
+
 $app = new Console(['name' => 'Test Console', 'version' => '1.0.0'], false);
 $app->addCommand(new TestSymfonyCommand());
 $symfonyTester = new CommandTester($app->find('test:symfony'));
