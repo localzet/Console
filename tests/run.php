@@ -35,6 +35,8 @@ use localzet\Console\Tui\Dashboard;
 use localzet\Console\Tui\ServerStatusDashboard;
 use localzet\Console\Tui\Terminal;
 use localzet\Console\Tui\Utf8;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 function check(bool $condition, string $message): void
@@ -94,6 +96,18 @@ check(str_contains($symfonyTester->getDisplay(), 'symfony-ok'), 'Symfony command
 
 $defaultApp = new Console();
 check($defaultApp->has('list') && $defaultApp->has('help'), 'Internal commands install on the default application');
+$supportsHiddenOptions = defined(\Symfony\Component\Console\Input\InputOption::class . '::HIDDEN');
+check(
+    $defaultApp->getDefinition()->hasOption('show-hidden-options') === $supportsHiddenOptions,
+    'Symfony hidden-options input is added only when supported'
+);
+$defaultApp->setAutoExit(false);
+$helpOutput = new BufferedOutput();
+$helpExitCode = $defaultApp->run(new ArrayInput(['command' => 'help']), $helpOutput);
+check(
+    $helpExitCode === 0 && str_contains($helpOutput->fetch(), 'command_name'),
+    'Help command runs with Symfony Console 8.2 hidden-option support'
+);
 $statusCommand = new StatusCommand();
 check(
     $statusCommand->getDefinition()->hasOption('live') && $statusCommand->getDefinition()->hasOption('json'),

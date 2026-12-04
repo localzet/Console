@@ -132,7 +132,7 @@ class Console extends Application
 
     protected function getDefaultInputDefinition(): InputDefinition
     {
-        return new InputDefinition([
+        $options = [
             new InputArgument('command', InputArgument::REQUIRED, 'Команда для выполнения'),
             new InputOption('--help', '-h', InputOption::VALUE_NONE, 'Отобразить справку по данной команде. Если команда не задана, отобразится справка для команды <info>help</info>.'),
             new InputOption('--quiet', '-q', InputOption::VALUE_NONE, 'Не выводить никаких сообщений'),
@@ -140,6 +140,18 @@ class Console extends Application
             new InputOption('--version', '-V', InputOption::VALUE_NONE, 'Показать версию приложения'),
             new InputOption('--ansi', '', InputOption::VALUE_NEGATABLE, 'Принудительно вывести ANSI (--no-ansi чтобы отключить ANSI)', null),
             new InputOption('--no-interaction', '-n', InputOption::VALUE_NONE, 'Не задавайте интерактивных вопросов'),
-        ]);
+        ];
+
+        $hiddenOptionFlag = InputOption::class . '::HIDDEN';
+        if (defined($hiddenOptionFlag)) {
+            $options[] = new InputOption(
+                '--show-hidden-options',
+                null,
+                InputOption::VALUE_NONE | constant($hiddenOptionFlag),
+                'Show hidden options'
+            );
+        }
+
+        return new InputDefinition($options);
     }
 }
