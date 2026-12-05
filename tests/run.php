@@ -35,6 +35,8 @@ use localzet\Console\Tui\Dashboard;
 use localzet\Console\Tui\ServerStatusDashboard;
 use localzet\Console\Tui\Terminal;
 use localzet\Console\Tui\Utf8;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 function check(bool $condition, string $message): void
@@ -51,6 +53,16 @@ final class TestSymfonyCommand extends Command
     public function __construct()
     {
         parent::__construct([]);
+
+        $hiddenOptionFlag = \Symfony\Component\Console\Input\InputOption::class . '::HIDDEN';
+        if (defined($hiddenOptionFlag)) {
+            $this->addOption(
+                'test-hidden-option',
+                null,
+                \Symfony\Component\Console\Input\InputOption::VALUE_NONE | constant($hiddenOptionFlag),
+                'Hidden option used by the help regression test'
+            );
+        }
     }
 
     protected function execute(\Symfony\Component\Console\Input\InputInterface $input, \Symfony\Component\Console\Output\OutputInterface $output): int
@@ -93,7 +105,45 @@ $symfonyTester->execute([]);
 check(str_contains($symfonyTester->getDisplay(), 'symfony-ok'), 'Symfony command runs through Localzet Console');
 
 $defaultApp = new Console();
+$defaultApp->addCommand(new TestSymfonyCommand());
 check($defaultApp->has('list') && $defaultApp->has('help'), 'Internal commands install on the default application');
+$supportsHiddenOptions = defined(\Symfony\Component\Console\Input\InputOption::class . '::HIDDEN');
+check(
+    $defaultApp->getDefinition()->hasOption('show-hidden-options') === $supportsHiddenOptions,
+    'Symfony hidden-options input is added only when supported'
+);
+$defaultApp->setAutoExit(false);
+$helpOutput = new BufferedOutput();
+$helpExitCode = $defaultApp->run(new ArrayInput(['command' => 'help']), $helpOutput);
+check(
+    $helpExitCode === 0 && str_contains($helpOutput->fetch(), 'command_name'),
+    'Help command runs with Symfony Console 8.2 hidden-option support'
+);
+if ($supportsHiddenOptions) {
+    $hiddenHelpOutput = new BufferedOutput();
+    $hiddenHelpExitCode = $defaultApp->run(
+        new ArrayInput(['command' => 'help', 'command_name' => 'test:symfony']),
+        $hiddenHelpOutput
+    );
+    check(
+        $hiddenHelpExitCode === 0 && !str_contains($hiddenHelpOutput->fetch(), '--test-hidden-option'),
+        'Help hides hidden command options by default'
+    );
+
+    $shownHiddenHelpOutput = new BufferedOutput();
+    $shownHiddenHelpExitCode = $defaultApp->run(
+        new ArrayInput([
+            'command' => 'help',
+            'command_name' => 'test:symfony',
+            '--show-hidden-options' => true,
+        ]),
+        $shownHiddenHelpOutput
+    );
+    check(
+        $shownHiddenHelpExitCode === 0 && str_contains($shownHiddenHelpOutput->fetch(), '--test-hidden-option'),
+        'Help reveals hidden command options when explicitly requested'
+    );
+}
 $statusCommand = new StatusCommand();
 check(
     $statusCommand->getDefinition()->hasOption('live') && $statusCommand->getDefinition()->hasOption('json'),
