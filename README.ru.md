@@ -22,12 +22,19 @@ composer require localzet/console
 
 require __DIR__ . '/vendor/autoload.php';
 
-$console = new localzet\Console\Console([
+$console = new \localzet\Console([
     'name' => 'Example CLI',
     'version' => '1.0.0',
 ]);
 
 exit($console->run());
+```
+
+Сохраните пример как `cli.php` в каталоге проекта (рядом с `vendor/`) и попробуйте встроенные команды:
+
+```sh
+php cli.php list
+php cli.php --version
 ```
 
 Команды на базе `localzet\Console\Commands\Command` получают конфигурационный массив приложения в конструкторе. Статические `$defaultName` и `$defaultDescription` задают имя и описание команды. Для поиска команд в каталоге приложения используйте `installCommands($directory, $namespace)`.
