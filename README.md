@@ -22,12 +22,19 @@ composer require localzet/console
 
 require __DIR__ . '/vendor/autoload.php';
 
-$console = new localzet\Console\Console([
+$console = new \localzet\Console([
     'name' => 'Example CLI',
     'version' => '1.0.0',
 ]);
 
 exit($console->run());
+```
+
+Save the example as `cli.php` in the project directory (next to `vendor/`) and try the built-in commands:
+
+```sh
+php cli.php list
+php cli.php --version
 ```
 
 Commands extending `localzet\Console\Commands\Command` receive the application config array in their constructor. Their static `$defaultName` and `$defaultDescription` define Symfony command metadata. Use `installCommands($directory, $namespace)` to discover commands from an application directory.
